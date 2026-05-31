@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>V5 Pro 角球残差计算器</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="V5计算器">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#111827; --panel2:#0f172a; --card:#162033; --text:#e5e7eb; --muted:#94a3b8;
+      --line:#243244; --blue:#38bdf8; --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --purple:#a78bfa;
+      --input:#0b1220; --shadow:0 12px 28px rgba(0,0,0,.32); --radius:18px;
+    }
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(180deg,#07111f 0%,#0b1220 100%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;font-size:15px;line-height:1.35;}
+    .wrap{max-width:720px;margin:0 auto;padding:12px 12px 92px;}
+    header{position:sticky;top:0;z-index:20;margin:0 -12px 10px;padding:10px 12px 8px;background:rgba(11,18,32,.93);backdrop-filter:blur(12px);border-bottom:1px solid rgba(148,163,184,.14)}
+    .title{display:flex;align-items:center;justify-content:space-between;gap:10px}.title h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.2px}.badge{font-size:12px;color:#0b1220;background:var(--blue);font-weight:800;border-radius:999px;padding:4px 8px;white-space:nowrap}
+    .resultBar{margin-top:9px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.gradeBox{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}
+    .grade{font-size:28px;font-weight:900;min-width:56px;text-align:center;border-radius:12px;padding:4px 8px}.grade.aplus{background:rgba(34,197,94,.18);color:#4ade80}.grade.a{background:rgba(56,189,248,.16);color:#67e8f9}.grade.b{background:rgba(245,158,11,.16);color:#fbbf24}.grade.c{background:rgba(239,68,68,.16);color:#f87171}
+    .action{font-weight:800}.sub{font-size:12px;color:var(--muted);margin-top:2px}.pill{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center;min-width:72px}.pill b{display:block;font-size:16px}.pill span{font-size:11px;color:var(--muted)}
+    section{background:rgba(17,24,39,.86);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin:12px 0;box-shadow:var(--shadow)}
+    .secHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.secHead h2{font-size:15px;margin:0}.hint{font-size:12px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid.one{grid-template-columns:1fr}.field{background:var(--panel2);border:1px solid rgba(148,163,184,.13);border-radius:14px;padding:9px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.field input,.field select{width:100%;height:38px;border:1px solid #334155;border-radius:10px;background:var(--input);color:var(--text);padding:0 10px;font-size:16px;outline:none}.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(56,189,248,.12)}
+    .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.qbtn{border:1px solid #334155;background:#111827;color:#cbd5e1;border-radius:999px;padding:5px 8px;font-size:12px;min-width:34px}.qbtn:active{transform:scale(.98);background:#1e293b}.toggle{display:grid;grid-template-columns:1fr 1fr;gap:7px}.toggle button{height:38px;border:1px solid #334155;border-radius:10px;background:#0b1220;color:var(--muted);font-weight:800}.toggle button.on{border-color:var(--green);background:rgba(34,197,94,.15);color:#86efac}
+    .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{background:#0b1220;border:1px solid rgba(148,163,184,.15);border-radius:14px;padding:10px;text-align:center}.metric .k{font-size:11px;color:var(--muted);margin-bottom:4px}.metric .v{font-size:17px;font-weight:900}.good{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}.neutral{color:#cbd5e1}
+    .rules{display:grid;gap:6px}.rule{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#0b1220;border:1px solid rgba(148,163,184,.12);border-radius:12px;padding:9px 10px}.rule span:first-child{color:#cbd5e1}.status{font-weight:900}.pass{color:#4ade80}.fail{color:#f87171}.small{font-size:12px;color:var(--muted)}
+    .buttons{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(11,18,32,.94);backdrop-filter:blur(12px);border-top:1px solid rgba(148,163,184,.15);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}.buttons .inner{max-width:720px;width:100%;display:flex;gap:8px}.btn{flex:1;height:44px;border:0;border-radius:14px;font-weight:900;color:#08111f;background:#e2e8f0}.btn.primary{background:linear-gradient(135deg,#38bdf8,#22c55e)}.btn.ghost{background:#182235;color:#dbeafe;border:1px solid #334155}.btn.danger{background:#3a1620;color:#fecaca;border:1px solid #7f1d1d}
+    details{background:#0b1220;border:1px solid rgba(148,163,184,.12);border-radius:14px;padding:10px;margin-top:9px}summary{cursor:pointer;color:#cbd5e1;font-weight:800}.recordList{margin-top:8px;max-height:200px;overflow:auto}.rec{font-size:12px;color:#cbd5e1;border-bottom:1px solid rgba(148,163,184,.12);padding:7px 0}.rec:last-child{border-bottom:0}
+    @media(max-width:390px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.grade{font-size:24px;min-width:52px}.pill{display:none}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title"><h1>V5 Pro 角球修正不足计算器</h1><div class="badge">本地计算</div></div>
+      <div class="resultBar">
+        <div class="gradeBox">
+          <div id="grade" class="grade c">C</div>
+          <div><div id="action" class="action">等待输入</div><div id="reason" class="sub">严格口径：小水不升、角盘不升、密度≥10.5、残差≥0</div></div>
+        </div>
+        <div class="pill"><b id="resMini">--</b><span>残差</span></div>
+      </div>
+    </header>
+
+    <section>
+      <div class="secHead"><h2>① 当前 t 快照</h2><div class="hint">先填当前看到的数据</div></div>
+      <div class="grid">
+        <div class="field"><label>当前分钟 t</label><input id="minute" inputmode="numeric" type="number" min="1" max="90" placeholder="如 21"></div>
+        <div class="field"><label>当前让球盘口绝对值</label><input id="hcap" inputmode="decimal" type="number" step="0.25" placeholder="如 0.5"><div class="quick" data-target="hcap" data-values="0,0.25,0.5,0.75,1,1.25,1.5"></div></div>
+        <div class="field"><label>主队进球</label><input id="homeGoal" inputmode="numeric" type="number" min="0" placeholder="0"></div>
+        <div class="field"><label>客队进球</label><input id="awayGoal" inputmode="numeric" type="number" min="0" placeholder="0"></div>
+        <div class="field"><label>主队角球</label><input id="homeCorner" inputmode="numeric" type="number" min="0" placeholder="0"></div>
+        <div class="field"><label>客队角球</label><input id="awayCorner" inputmode="numeric" type="number" min="0" placeholder="0"></div>
+        <div class="field"><label>当前实际角球盘</label><input id="cornerLine" inputmode="decimal" type="number" step="0.5" placeholder="如 10.5"><div class="quick" data-target="cornerLine" data-values="8,8.5,9,9.5,10,10.5,11,11.5"></div></div>
+        <div class="field"><label>当前小角水（港水）</label><input id="underOdds" inputmode="decimal" type="number" step="0.01" placeholder="如 0.85"></div>
+        <div class="field"><label>当前进球大小球盘</label><input id="goalLine" inputmode="decimal" type="number" step="0.25" placeholder="如 2.75"><div class="quick" data-target="goalLine" data-values="1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75,4"></div></div>
+        <div class="field"><label>2分钟无新角</label><div class="toggle" data-toggle="noCorner"><button data-v="yes" class="on">是</button><button data-v="no">否</button></div></div>
+        <div class="field"><label>慢降撑盘标签</label><div class="toggle" data-toggle="slowSupport"><button data-v="no" class="on">否</button><button data-v="yes">是</button></div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="secHead"><h2>② t-2 参考窗口</h2><div class="hint">缺分钟用前值延续</div></div>
+      <div class="grid">
+        <div class="field"><label>t-2 进球大小球盘</label><input id="prevGoalLine" inputmode="decimal" type="number" step="0.25" placeholder="如 3.0"><div class="quick" data-target="prevGoalLine" data-values="1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75,4"></div></div>
+        <div class="field"><label>t-2 角球盘</label><input id="prevCornerLine" inputmode="decimal" type="number" step="0.5" placeholder="如 10.5"><div class="quick" data-target="prevCornerLine" data-values="8,8.5,9,9.5,10,10.5,11,11.5"></div></div>
+        <div class="field"><label>t-2 小角水（港水）</label><input id="prevUnderOdds" inputmode="decimal" type="number" step="0.01" placeholder="如 0.90"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="secHead"><h2>结果</h2><div class="hint">自动计算</div></div>
+      <div class="metrics">
+        <div class="metric"><div class="k">理论角球盘</div><div id="theory" class="v">--</div></div>
+        <div class="metric"><div class="k">残差</div><div id="residual" class="v">--</div></div>
+        <div class="metric"><div class="k">压力密度</div><div id="density" class="v">--</div></div>
+        <div class="metric"><div class="k">进球盘下降</div><div id="goalDrop" class="v">--</div></div>
+        <div class="metric"><div class="k">角球盘变化</div><div id="cornerChange" class="v">--</div></div>
+        <div class="metric"><div class="k">小角水变化</div><div id="waterChange" class="v">--</div></div>
+      </div>
+      <div class="rules" style="margin-top:10px">
+        <div class="rule"><span>母信号</span><span id="mother" class="status fail">未通过</span></div>
+        <div class="rule"><span>V5核心</span><span id="core" class="status fail">未通过</span></div>
+        <div class="rule"><span>强标签数</span><span id="strongTags" class="status neutral">0</span></div>
+        <div class="rule"><span>执行否决</span><span id="veto" class="status neutral">无</span></div>
+      </div>
+      <details>
+        <summary>严格口径</summary>
+        <div class="small" style="margin-top:8px">
+          角球盘不升 = 当前角球盘 - t-2角球盘 ≤ 0；小角水不升 = 当前小角水 - t-2小角水 ≤ 0；<br>
+          压力密度 = (当前角球盘 - 当前总角球) ÷ (90 - 当前分钟) × 90；残差 = 当前角球盘 - 理论角球盘。<br>
+          执行否决优先：出角、升盘、小水升、密度不足、残差&lt;0、角球盘累计降1.0或更多。
+        </div>
+      </details>
+    </section>
+
+    <section>
+      <div class="secHead"><h2>记录</h2><div class="hint">仅保存在本机</div></div>
+      <div id="recordList" class="recordList small">暂无记录</div>
+    </section>
+  </div>
+
+  <div class="buttons"><div class="inner"><button class="btn ghost" id="copyBtn">复制结果</button><button class="btn primary" id="saveBtn">保存记录</button><button class="btn danger" id="clearBtn">清空</button></div></div>
+
+<script>
+const COEF={intercept:9.97774753582313, minute:-0.11009062866074683, cornerSum:1.072675777745971, cornerRate90:0.0006903977320281088, goalLine:-0.027489551714519434, scoreSum:0.07974383817516699, absScoreDiff:0.012924977850487313, absHcapLine:0.24599187853529186};
+const ids=["minute","homeGoal","awayGoal","homeCorner","awayCorner","cornerLine","underOdds","goalLine","hcap","prevGoalLine","prevCornerLine","prevUnderOdds"];
+let noCorner="yes", slowSupport="no";
+const $=id=>document.getElementById(id);
+const num=id=>{const v=$(id).value; return v===""||v==null?NaN:Number(v)};
+const fmt=(x,d=2)=>Number.isFinite(x)?Number(x).toFixed(d):"--";
+const cls=(el,ok)=>{el.classList.remove('pass','fail','neutral'); el.classList.add(ok===true?'pass':ok===false?'fail':'neutral')};
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function calc(){
+  const minute=num('minute'), hg=num('homeGoal'), ag=num('awayGoal'), hc=num('homeCorner'), ac=num('awayCorner'), cl=num('cornerLine'), uo=num('underOdds'), gl=num('goalLine'), hcap=num('hcap'), pgl=num('prevGoalLine'), pcl=num('prevCornerLine'), puo=num('prevUnderOdds');
+  const totalGoals=(Number.isFinite(hg)?hg:0)+(Number.isFinite(ag)?ag:0);
+  const diff=(Number.isFinite(hg)?hg:0)-(Number.isFinite(ag)?ag:0);
+  const totalCorners=(Number.isFinite(hc)?hc:0)+(Number.isFinite(ac)?ac:0);
+  const cornerRate=Number.isFinite(minute)&&minute>0?totalCorners/minute*90:NaN;
+  const theory=(Number.isFinite(minute)&&Number.isFinite(totalCorners)&&Number.isFinite(cornerRate)&&Number.isFinite(gl)&&Number.isFinite(hcap))?
+    clamp(COEF.intercept+COEF.minute*minute+COEF.cornerSum*totalCorners+COEF.cornerRate90*cornerRate+COEF.goalLine*gl+COEF.scoreSum*totalGoals+COEF.absScoreDiff*Math.abs(diff)+COEF.absHcapLine*Math.abs(hcap),6,13):NaN;
+  const residual=Number.isFinite(theory)&&Number.isFinite(cl)?cl-theory:NaN;
+  const density=Number.isFinite(cl)&&Number.isFinite(totalCorners)&&Number.isFinite(minute)&&minute<90?(cl-totalCorners)/(90-minute)*90:NaN;
+  const goalDrop=Number.isFinite(pgl)&&Number.isFinite(gl)?pgl-gl:NaN;
+  const cornerChange=Number.isFinite(cl)&&Number.isFinite(pcl)?cl-pcl:NaN;
+  const waterChange=Number.isFinite(uo)&&Number.isFinite(puo)?uo-puo:NaN;
+  const mother=Number.isFinite(minute)&&minute>=10&&minute<=45&&Number.isFinite(goalDrop)&&goalDrop>=0.25&&noCorner==='yes'&&totalCorners<=4&&Number.isFinite(cl)&&cl>=8.5&&cl<=10.5&&Number.isFinite(uo)&&uo>=0.75;
+  const bigDrop=Number.isFinite(cornerChange)&&cornerChange<=-1.0;
+  const veto=[];
+  if(noCorner!=='yes') veto.push('出角');
+  if(Number.isFinite(cornerChange)&&cornerChange>0) veto.push('角盘升');
+  if(Number.isFinite(waterChange)&&waterChange>0) veto.push('小水升');
+  if(Number.isFinite(density)&&density<10.5) veto.push('密度不足');
+  if(Number.isFinite(residual)&&residual<0) veto.push('残差<0');
+  if(bigDrop) veto.push('降盘≥1.0');
+  const core=mother&&veto.length===0&&Number.isFinite(cornerChange)&&cornerChange<=0&&Number.isFinite(waterChange)&&waterChange<=0&&Number.isFinite(density)&&density>=10.5&&Number.isFinite(residual)&&residual>=0;
+  const tagResid=Number.isFinite(residual)&&residual>=0.25;
+  const tagWater=Number.isFinite(waterChange)&&waterChange<=-0.05;
+  const tagSlow=slowSupport==='yes';
+  const tags=(tagResid?1:0)+(tagWater?1:0)+(tagSlow?1:0);
+  let grade='C', action='放弃', reason='未通过V5';
+  if(core){ if(tags>=2){grade='A+'; action='直接入场：正常仓'; reason='强标签≥2';} else if(tags===1){grade='A'; action='可入场：小仓/正常仓'; reason='强标签=1';} else {grade='B'; action='走NLC：等1–3分钟确认'; reason='核心过，但无强标签';}}
+  else if(mother){ reason=veto.length?`否决：${veto.join('、')}`:'V5核心未通过'; }
+  setText('theory',fmt(theory,2)); setText('residual',fmt(residual,2)); setText('density',fmt(density,2)); setText('goalDrop',fmt(goalDrop,2)); setText('cornerChange',fmt(cornerChange,2)); setText('waterChange',fmt(waterChange,2)); setText('resMini',fmt(residual,2));
+  paint('residual',residual>=0.25?'good':residual>=0?'warn':'bad'); paint('density',density>=10.5?'good':'bad'); paint('goalDrop',goalDrop>=0.25?'good':'bad'); paint('cornerChange',cornerChange>0?'bad':cornerChange<=-1?'warn':'good'); paint('waterChange',waterChange>0?'bad':waterChange<=-0.05?'good':'neutral');
+  $('mother').textContent=mother?'通过':'未通过'; cls($('mother'),mother);
+  $('core').textContent=core?'通过':'未通过'; cls($('core'),core);
+  $('strongTags').textContent=String(tags); cls($('strongTags'),tags>=2?true:tags===1?null:false);
+  $('veto').textContent=veto.length?veto.join('、'):'无'; cls($('veto'),veto.length?false:true);
+  const ge=$('grade'); ge.className='grade '+(grade==='A+'?'aplus':grade==='A'?'a':grade==='B'?'b':'c'); ge.textContent=grade;
+  $('action').textContent=action; $('reason').textContent=reason;
+  const data={minute,hg,ag,hc,ac,totalCorners,cl,uo,gl,hcap,pgl,pcl,puo,totalGoals,diff,theory,residual,density,goalDrop,cornerChange,waterChange,mother,core,tags,grade,action,reason,noCorner,slowSupport};
+  localStorage.setItem('v5_current',JSON.stringify(Object.fromEntries(ids.map(id=>[id,$(id).value]).concat([['noCorner',noCorner],['slowSupport',slowSupport]]))));
+  return data;
+}
+function setText(id,t){$(id).textContent=t}
+function paint(id,c){const e=$(id); e.classList.remove('good','bad','warn','neutral'); e.classList.add(c||'neutral')}
+function initQuick(){document.querySelectorAll('.quick').forEach(q=>{const target=q.dataset.target; q.dataset.values.split(',').forEach(v=>{const b=document.createElement('button'); b.className='qbtn'; b.textContent=v; b.onclick=()=>{ $(target).value=v; calc(); }; q.appendChild(b);});});}
+function initToggles(){document.querySelectorAll('.toggle').forEach(t=>{t.querySelectorAll('button').forEach(b=>{b.onclick=()=>{t.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); if(t.dataset.toggle==='noCorner') noCorner=b.dataset.v; else slowSupport=b.dataset.v; calc();};});});}
+function load(){try{const x=JSON.parse(localStorage.getItem('v5_current')||'{}'); ids.forEach(id=>{if(x[id]!=null) $(id).value=x[id]}); noCorner=x.noCorner||'yes'; slowSupport=x.slowSupport||'no'; document.querySelectorAll('[data-toggle="noCorner"] button').forEach(b=>b.classList.toggle('on',b.dataset.v===noCorner)); document.querySelectorAll('[data-toggle="slowSupport"] button').forEach(b=>b.classList.toggle('on',b.dataset.v===slowSupport));}catch(e){} renderRecords(); calc();}
+function recordText(d){return `t=${d.minute||''}｜比分${d.hg||0}-${d.ag||0}｜角${d.hc||0}-${d.ac||0}｜盘${d.cl}｜小水${d.uo}｜残差${fmt(d.residual,2)}｜密度${fmt(d.density,2)}｜${d.grade}｜${d.action}`}
+function saveRecord(){const d=calc(); const arr=JSON.parse(localStorage.getItem('v5_records')||'[]'); arr.unshift({ts:new Date().toLocaleString(),...d}); localStorage.setItem('v5_records',JSON.stringify(arr.slice(0,50))); renderRecords();}
+function renderRecords(){let arr=[]; try{arr=JSON.parse(localStorage.getItem('v5_records')||'[]')}catch(e){} const box=$('recordList'); if(!arr.length){box.textContent='暂无记录';return;} box.innerHTML=arr.map(r=>`<div class="rec"><b>${r.ts}</b><br>${recordText(r)}</div>`).join('');}
+function copyResult(){const d=calc(); const txt=`V5 ${d.grade}｜${d.action}\n${recordText(d)}\n理论盘${fmt(d.theory,2)}，进球降${fmt(d.goalDrop,2)}，角盘变${fmt(d.cornerChange,2)}，小水变${fmt(d.waterChange,2)}`; navigator.clipboard?.writeText(txt); $('action').textContent='已复制结果'; setTimeout(()=>calc(),900);}
+function clearInputs(){ids.forEach(id=>$(id).value=''); noCorner='yes'; slowSupport='no'; document.querySelectorAll('[data-toggle="noCorner"] button').forEach(b=>b.classList.toggle('on',b.dataset.v===noCorner)); document.querySelectorAll('[data-toggle="slowSupport"] button').forEach(b=>b.classList.toggle('on',b.dataset.v===slowSupport)); localStorage.removeItem('v5_current'); calc();}
+ids.forEach(id=>{document.addEventListener('input',e=>{if(e.target&&e.target.id===id) calc();});});
+window.addEventListener('DOMContentLoaded',()=>{initQuick(); initToggles(); load(); $('saveBtn').onclick=saveRecord; $('copyBtn').onclick=copyResult; $('clearBtn').onclick=clearInputs;});
+</script>
+
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
